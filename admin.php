@@ -37,9 +37,32 @@ $tabsheet->assign();
 // | Actions                                                               |
 // +-----------------------------------------------------------------------+
 
+// Gruppen fuer die Auswahl laden
+$all_groups = array();
+$query = 'SELECT id, name FROM '.GROUPS_TABLE.' ORDER BY name ASC;';
+$result = pwg_query($query);
+while ($row = pwg_db_fetch_assoc($result))
+{
+  $all_groups[(int) $row['id']] = $row['name'];
+}
+
+$selected_groups = array();
+if (isset($_POST['groups']) and is_array($_POST['groups']))
+{
+  foreach ($_POST['groups'] as $gid)
+  {
+    if (isset($all_groups[(int) $gid])) $selected_groups[] = (int) $gid;
+  }
+}
+// Download erlauben = user_infos.enabled_high (wird fuer alle neuen Benutzer gesetzt)
+$downloads_allowed = !empty($_POST['downloads_allowed']);
+
 if (isset($_POST['submit']))
 {
   $lines = explode("\n", $_POST['users']);
+  $emails_existing = array();
+  $emails_to_check = array();
+  $created_ids = array();
 
   $emails_to_create = array();
   $emails_rejected = array();
@@ -108,6 +131,7 @@ if (isset($_POST['submit']))
     else
     {
       $emails_created[] = $email;
+      $created_ids[] = (int) $user_id;
 
       switch_lang_to(get_default_language());
       $generate_link = generate_password_link($user_id, true);
@@ -115,6 +139,28 @@ if (isset($_POST['submit']))
       pwg_mail($email, $email_params);
       switch_lang_back();
     }
+  }
+
+  // Gruppen zuweisen (Mehrfachauswahl) und ggf. Download-Gruppe
+  $group_ids = array_values(array_unique($selected_groups));
+
+  if (!empty($created_ids) and !empty($group_ids))
+  {
+    $rows = array();
+    foreach ($created_ids as $uid)
+    {
+      foreach ($group_ids as $gid)
+      {
+        $rows[] = '('.$uid.', '.$gid.')';
+      }
+    }
+    pwg_query('INSERT IGNORE INTO '.USER_GROUP_TABLE.' (user_id, group_id) VALUES '.implode(', ', $rows).';');
+  }
+
+  // Download erlauben (enabled_high) fuer alle neu angelegten Benutzer setzen
+  if (!empty($created_ids))
+  {
+    pwg_query("UPDATE ".USER_INFOS_TABLE." SET enabled_high = '".($downloads_allowed ? 'true' : 'false')."' WHERE user_id IN (".implode(', ', $created_ids).");");
   }
 
   $emails_for_form = array();
@@ -184,6 +230,16 @@ $template->assign(array(
   'UMR_ABS_PATH'=> realpath(UMR_PATH),    // used for template inclusion (Smarty needs a real path)
   'UMR_ADMIN' => UMR_ADMIN,
   ));
+
+$groups_tpl = array();
+foreach ($all_groups as $gid => $gname)
+{
+  $groups_tpl[] = array('id' => $gid, 'name' => $gname, 'checked' => in_array($gid, $selected_groups));
+}
+$template->assign(array(
+  'UMR_GROUPS'         => $groups_tpl,
+  'UMR_DOWNLOADS'      => $downloads_allowed,
+));
 
 if (isset($emails_for_form) and !empty($emails_for_form))
 {

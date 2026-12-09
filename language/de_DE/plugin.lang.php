@@ -29,4 +29,8 @@ $lang['Email addresses'] = 'E-Mail Adressen';
 $lang['Register users'] = 'Benutzer registrieren';
 $lang['User Mass Register'] = 'Benutzer Massenregistrierung';
 $lang['Example'] = 'Beispiel';
+$lang['Groups'] = 'Gruppen';
+$lang['(several possible, applies to all new users)'] = '(mehrere möglich, gilt für alle neuen Benutzer)';
+$lang['No group available'] = 'Keine Gruppe vorhanden';
+$lang['Allow download'] = 'Download erlauben';
 ?>

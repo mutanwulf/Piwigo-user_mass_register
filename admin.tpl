@@ -27,6 +27,17 @@ fieldset p {text-align:left;margin:0;}
     <textarea name="users" style="width:500px;height:300px;">{$EMAILS|default:''}</textarea>
   </p>
 
+  <p style="margin-top:10px"><strong>{'Groups'|@translate}</strong> {'(several possible, applies to all new users)'|@translate}<br>
+    {foreach from=$UMR_GROUPS item=g}
+      <label><input type="checkbox" name="groups[]" value="{$g.id}"{if $g.checked} checked{/if}> {$g.name}</label><br>
+    {foreachelse}
+      {'No group available'|@translate}
+    {/foreach}
+  </p>
+
+  <p style="margin-top:10px"><label><input type="checkbox" name="downloads_allowed" value="1"{if $UMR_DOWNLOADS} checked{/if}> {'Allow download'|@translate}</label></p>
+
+
   <p style="margin-top:10px"><input type="submit" name="submit" value="{'Submit'|@translate}"></p>
 
 </form>
